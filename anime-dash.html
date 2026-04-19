@@ -296,7 +296,15 @@ a{text-decoration:none;color:inherit} button{cursor:pointer;font-family:var(--fo
 .cfi{display:flex;align-items:center;gap:4px}
 .cfi i{color:var(--acc);font-size:10px}
 
-/* شريط المكتبة */
+/* زر المشاهدة في البطاقة */
+.watch-btn{
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  padding:7px;border-radius:7px;margin-top:4px;
+  background:linear-gradient(135deg,var(--acc),var(--acc2));
+  color:#fff;font-size:11px;font-weight:700;
+  transition:opacity .18s;text-decoration:none;
+}
+.watch-btn:hover{opacity:.85}
 .libbar{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-top:1px solid var(--bdr);background:rgba(0,0,0,.22);font-size:11px}
 .lbctrl{display:flex;align-items:center;gap:6px}
 .lbtn{width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.08);border:none;color:var(--tx);font-size:10px;display:flex;align-items:center;justify-content:center;transition:background .15s}
@@ -550,6 +558,11 @@ a{text-decoration:none;color:inherit} button{cursor:pointer;font-family:var(--fo
         <div class="ni-ico"><i class="fas fa-bookmark"></i></div>
         <div class="ni-lbl"><h3>مكتبتي</h3><p>أنمياتك المحفوظة</p></div>
       </div>
+      <div style="margin:8px 8px 4px;height:1px;background:var(--bdr)"></div>
+      <div class="ni" onclick="confirmAdult(this)">
+        <div class="ni-ico" style="color:#ff4757"><i class="fas fa-lock"></i></div>
+        <div class="ni-lbl"><h3 style="color:#ff4757">للبالغين +18</h3><p>محتوى مقيّد</p></div>
+      </div>
     </nav>
   </aside>
 
@@ -676,6 +689,7 @@ var SINFO = {
   movies:  { h:'الأفلام',              p:'أفضل أفلام الأنمي' },
   genres:  { h:'التصانيف',             p:'تصفح الأنميات حسب التصنيف' },
   library: { h:'مكتبتي',              p:'أنمياتك المحفوظة وتقدمك' },
+  adult:   { h:'محتوى للبالغين +18',  p:'هذا القسم يحتوي على محتوى صريح' },
 };
 
 /* ═══ قواميس الترجمة ═══ */
@@ -929,6 +943,9 @@ function makeCard(a){
     +    '<div class="cfi"><i class="fas fa-film"></i>'+esc(eps)+'</div>'
     +    '<div class="cfi">'+esc(a.type||'')+'</div>'
     +  '</div>'
+    +  '<a class="watch-btn" href="https://animepahe.ru/search?q='+encodeURIComponent(a.title||title)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">'
+    +    '<i class="fas fa-play"></i> شاهد الآن'
+    +  '</a>'
     +'</div>';
 
   lazyImg(card.querySelector('.lz'));
@@ -951,7 +968,7 @@ async function fetchAll(dispPg){
       if(lv>maxPg) maxPg=lv;
     }
   });
-  items=items.filter(function(a){ return !isUpcoming(a); });
+  items=items.filter(function(a){ return !isUpcoming(a) && a.rating!=='Rx - Hentai'; });
   var seen={};
   items=items.filter(function(a){
     if(seen[a.mal_id]) return false;
@@ -973,9 +990,13 @@ async function fetchOther(sec,pg){
   else if(sec==='top')      url=JIKAN+'/top/anime?page='+pg+'&limit=24';
   else if(sec==='movies')   url=JIKAN+'/anime?type=movie&order_by=score&sort=desc&page='+pg+'&limit=24';
   else if(sec==='genre')    url=JIKAN+'/anime?genres='+S.genreId+'&order_by=members&sort=desc&page='+pg+'&limit=24';
+  else if(sec==='adult')    url=JIKAN+'/anime?rating=rx&order_by=score&sort=desc&page='+pg+'&limit=24';
   else return{data:[],totPg:1};
   var raw=await apiFetch(url);
-  return{data:raw.data||[],totPg:(raw.pagination&&raw.pagination.last_visible_page)||1};
+  var data=raw.data||[];
+  // فلترة المحتوى الصريح من الأقسام العادية
+  if(sec!=='adult') data=data.filter(function(a){ return a.rating!=='Rx - Hentai'; });
+  return{data:data,totPg:(raw.pagination&&raw.pagination.last_visible_page)||1};
 }
 
 /* ═══ API: جلب التصانيف ═══ */
@@ -1177,6 +1198,11 @@ async function openModal(a){
     :'<button class="btn btn-r" onclick="openLibPanel()"><i class="fas fa-plus"></i>أضف للمكتبة</button>')
     +      '<a class="btn btn-g" href="https://myanimelist.net/anime/'+a.mal_id+'" target="_blank" rel="noopener"><i class="fas fa-external-link-alt"></i>MAL</a>'
     +      (a.trailer&&a.trailer.youtube_id?'<a class="btn btn-g" href="https://youtu.be/'+a.trailer.youtube_id+'" target="_blank" rel="noopener"><i class="fab fa-youtube" style="color:#ff0000"></i>تريلر</a>':'')
+    +      '<div style="width:100%;margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">'
+    +        '<a class="btn" style="background:#1a1a2e;border:1px solid var(--bdr);color:var(--tx);flex:1;justify-content:center" href="https://animepahe.ru/search?q='+encodeURIComponent(a.title||title)+'" target="_blank" rel="noopener"><i class="fas fa-play" style="color:var(--acc)"></i>AnimePahe</a>'
+    +        '<a class="btn" style="background:#1a1a2e;border:1px solid var(--bdr);color:var(--tx);flex:1;justify-content:center" href="https://gogoanime3.co/search.html?keyword='+encodeURIComponent(a.title||title)+'" target="_blank" rel="noopener"><i class="fas fa-play" style="color:#ff6b35"></i>GogoAnime</a>'
+    +        '<a class="btn" style="background:#1a1a2e;border:1px solid var(--bdr);color:var(--tx);flex:1;justify-content:center" href="https://9anime.to/search?keyword='+encodeURIComponent(a.title_english||title)+'" target="_blank" rel="noopener"><i class="fas fa-play" style="color:var(--teal)"></i>9Anime</a>'
+    +      '</div>'
     +    '</div>'
     +  '</div>'
     +'</div>';
@@ -1366,6 +1392,12 @@ document.addEventListener('visibilitychange',function(){
 });
 
 /* ═══ تهيئة التطبيق ═══ */
+function confirmAdult(elem){
+  if(confirm('⚠️ تحذير\n\nهذا القسم يحتوي على محتوى للبالغين (+18).\n\nهل أنت فوق 18 سنة وتوافق على المتابعة؟')){
+    goSec('adult', elem);
+  }
+}
+
 function init(){
   window.onerror=function(m,s,l){ console.error('ERR',m,s,l); return false; };
   window.addEventListener('unhandledrejection',function(e){ console.error('UNHANDLED',e.reason); });
